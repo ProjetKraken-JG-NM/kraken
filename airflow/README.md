@@ -19,4 +19,4 @@ Le scénario se choisit dans le formulaire de déclenchement.
 
 L'image par défaut correspond au SHA complet du commit du Lab 2. Pour tester une autre version publiée, renseigne `$env:KRAKEN_JOB_IMAGE` avec son URL GHCR et son tag SHA complet, puis relance `docker compose up -d`. Pour revenir à la version précédente, rétablis son tag SHA. Si le DAG signale un refus d'accès au socket Docker, définis `DOCKER_SOCKET_GID` avec le groupe numérique du socket du moteur Linux.
 
-Le DAG est chargé depuis `dags/`. L'étape facultative de l'atelier consiste à publier les DAGs dans un dépôt `deployments` et à les synchroniser avec git-sync. Après une mise à jour dans ce dépôt, le retour arrière se fait en annulant le commit de déploiement avec `git revert`, puis en laissant Airflow charger le DAG restauré.
+Ce mode charge le DAG d'exercice depuis `dags/`. Le [Lab 3b](lab3b.md) utilise le dépôt `deployments` et git-sync pour charger le DAG généré par la CI.
