@@ -1,4 +1,29 @@
+x-sync: &sync
+  image: registry.k8s.io/git-sync/git-sync:v4.5.0
+  user: "0:0"
+  environment: &sync-environment
+    GITSYNC_REPO: "${KRAKEN_DEPLOYMENTS_URL:-https://github.com/jgbry/deployments.git}"
+    GITSYNC_REF: main
+    GITSYNC_ROOT: /git/repository
+    GITSYNC_LINK: current
+    GITSYNC_PERIOD: 30s
+  volumes:
+    - deployments:/git
+
 services:
+  sync-init:
+    <<: *sync
+    environment:
+      <<: *sync-environment
+      GITSYNC_ONE_TIME: "true"
+
+  git-sync:
+    <<: *sync
+    depends_on:
+      sync-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
   airflow:
     build: .
     command: standalone
@@ -8,9 +33,16 @@ services:
       - "${DOCKER_SOCKET_GID:-0}"
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
       AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "30"
-      KRAKEN_JOB_IMAGE: "${KRAKEN_JOB_IMAGE:-ghcr.io/jgbry/kraken-bootstrap:05e1d2c3411b7c4a8f8cebc05fabe6380d3fe86b}"
+      AIRFLOW__CORE__DAGS_FOLDER: /git/repository/current/dags
     volumes:
-      - ./dags:/opt/airflow/dags:ro
+      - deployments:/git:ro
       - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      git-sync:
+        condition: service_started
+
+volumes:
+  deployments:
