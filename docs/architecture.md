@@ -22,7 +22,7 @@ Le workflow lit la racine du dépôt. Une seule règle doit correspondre. Les co
 
 Un job dbt fournit aussi `profiles.yml` avec un profil DuckDB. Les trois types peuvent fournir `requirements-dev.txt` pour leurs tests. Pour dbt et notebook, `requirements.txt` est facultatif. En Python, la porte qualité s’exécute si `tests/test_quality.py` existe et publie son propre JUnit.
 
-Un Dockerfile de job commence par `FROM ghcr.io/<organisation>/kraken-<type>`. Ajoutez les fichiers et commandes nécessaires au job, en gardant l’utilisateur d’exécution non-root. Sans Dockerfile, Kraken choisit `images/<type>/Dockerfile.standalone`. Les images de base sont publiées par le workflow [Images de base](https://github.com/jgbry/kraken/actions/workflows/images.yml).
+Un Dockerfile de job commence par `FROM ghcr.io/<organisation>/kraken-<type>`. Ajoutez les fichiers et commandes nécessaires au job, en gardant l’utilisateur d’exécution non-root. Sans Dockerfile, Kraken choisit `images/<type>/Dockerfile.standalone`. Les images de base sont publiées par le workflow [Images de base](https://github.com/ProjetKraken-JG-NM/kraken/actions/workflows/images.yml).
 
 ## Manifeste
 

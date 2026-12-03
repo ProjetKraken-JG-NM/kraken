@@ -17,7 +17,7 @@ Le run de test local `lab3b_local` a réussi dans une stack Airflow isolée et a
 
 ## Mise en service sur GitHub
 
-Le dépôt local `deployments` contient son commit d'initialisation avec `dags/.gitkeep`. Crée le dépôt public `jgbry/deployments` et initialise `main` avec ce commit avant d'activer le ruleset. Impose ensuite une PR avec zéro approbation et une exception réservée aux deploy keys. Crée une clé SSH dédiée hors des dépôts, ajoute la clé publique en tant que deploy key avec droit d'écriture sur `deployments`, et stocke la clé privée dans le secret `KRAKEN_DEPLOY_KEY` de `kraken-bootstrap`. Une fois le secret enregistré, supprime la copie locale de la clé dédiée. Publie ensuite les fichiers de `kraken` avant les PR qui ajoutent le manifeste puis l'appelant dans `kraken-bootstrap`.
+Le dépôt local `deployments` contient son commit d'initialisation avec `dags/.gitkeep`. Crée le dépôt public `ProjetKraken-JG-NM/deployments` et initialise `main` avec ce commit avant d'activer le ruleset. Impose ensuite une PR avec zéro approbation et une exception réservée aux deploy keys. Crée une clé SSH dédiée hors des dépôts, ajoute la clé publique en tant que deploy key avec droit d'écriture sur `deployments`, et stocke la clé privée dans le secret `KRAKEN_DEPLOY_KEY` de `kraken-bootstrap`. Une fois le secret enregistré, supprime la copie locale de la clé dédiée. Publie ensuite les fichiers de `kraken` avant les PR qui ajoutent le manifeste puis l'appelant dans `kraken-bootstrap`.
 
 Quand le premier DAG est publié, arrête la stack Airflow du Lab 3 avec `docker compose down` depuis `kraken/airflow`, puis lance `docker compose -f docker-compose.gitsync.yml up -d --build`. Ouvre [Airflow](http://localhost:8080), active `kraken-bootstrap` et déclenche un run.
 
