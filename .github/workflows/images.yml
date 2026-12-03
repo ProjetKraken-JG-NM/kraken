@@ -1,0 +1,52 @@
+name: Images de base
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ["images/**", ".github/workflows/images.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        type: [python, dbt, notebook]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Construire sans contexte
+        env:
+          JOB_TYPE: ${{ matrix.type }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kraken-$JOB_TYPE"
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$image:latest" --tag "$image:$GITHUB_SHA" - < "images/$JOB_TYPE/Dockerfile.base"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publier sur GHCR
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"

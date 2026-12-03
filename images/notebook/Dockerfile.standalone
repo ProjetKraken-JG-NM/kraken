@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+FROM python:3.12-slim
+
+ENV PATH=/opt/venv/bin:$PATH \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN useradd --create-home --uid 10001 job \
+    && python -m venv /opt/venv \
+    && install -d -o job -g job /job \
+    && chown -R job:job /opt/venv
+WORKDIR /job
+USER job
+
+RUN python -m pip install papermill==2.6.0 ipykernel==6.30.1
+
+COPY --chown=10001:10001 --exclude=.git --exclude=.github --exclude=.venv \
+    --exclude=tests --exclude=requirements-dev.txt --exclude=reports \
+    --exclude=**/__pycache__ --exclude=.pytest_cache --exclude=.ruff_cache . .
+RUN if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+RUN mkdir -p output
+
+CMD ["papermill", "main.ipynb", "output/main.executed.ipynb", "--kernel", "python3"]

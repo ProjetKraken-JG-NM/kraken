@@ -7,10 +7,13 @@ from pathlib import Path
 
 import yaml
 
+from manifest import read_manifest, validate
+
 TEMPLATE = """from datetime import datetime, timedelta
 
 from airflow.providers.docker.operators.docker import DockerOperator
 from airflow.sdk import DAG
+from airflow.sdk.definitions.template import literal
 
 with DAG(
     dag_id={dag_id},
@@ -26,92 +29,35 @@ with DAG(
         execution_timeout=timedelta(minutes={timeout}),
         mount_tmp_dir=False,
         auto_remove="success",
-        environment={env},
+        environment=literal({env}),
     )
 """
 
-PRESETS = {"@once", "@hourly", "@daily", "@weekly", "@monthly", "@yearly"}
-# Une valeur par champ : minute, heure, jour du mois, mois, jour de la semaine.
-CRON_BOUNDS = [(0, 59), (0, 23), (1, 31), (1, 12), (0, 7)]
-CRON_TOKEN = re.compile(r"(\*|[0-9]+(-[0-9]+)?)(/[1-9][0-9]*)?")
 DAG_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
-# Image épinglée par digest : un tag GHCR peut être réécrit, un digest non.
-IMAGE = re.compile(r"^[a-z0-9.-]+(/[a-z0-9._-]+)+@sha256:[0-9a-f]{64}$")
+IMAGE = re.compile(
+    r"^[a-z0-9.-]+(/[a-z0-9._-]+)+(?::[0-9a-f]{40})?@sha256:[0-9a-f]{64}$"
+)
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 ENVIRONMENTS = ("dev", "prod")
-# Bornes raisonnables pour un job planifié : au plus 24 h de timeout, 10 retries.
-LIMITS = {
-    "retries": (0, 10),
-    "retry_delay_minutes": (1, 1440),
-    "timeout_minutes": (1, 1440),
-}
 
 
-def _check_cron_field(token: str, low: int, high: int, value: str) -> None:
-    if not CRON_TOKEN.fullmatch(token):
-        raise ValueError(f"schedule invalide : {value!r} (champ {token!r})")
-    bounds = re.match(r"([0-9]+)-([0-9]+)", token)
-    if bounds and int(bounds.group(1)) > int(bounds.group(2)):
-        raise ValueError(f"schedule invalide : {value!r} (plage inversée {token!r})")
-    numbers = [int(n) for n in re.findall(r"[0-9]+", token)]
-    if any(n < low or n > high for n in numbers):
-        raise ValueError(f"schedule invalide : {value!r} (valeur hors de {low}-{high})")
-
-
-def _check_schedule(value: object) -> str:
-    if not isinstance(value, str):
-        raise ValueError("schedule doit être une chaîne (cron ou preset @daily)")
-    if value in PRESETS:
-        return value
-    if not re.fullmatch(r"[0-9*/,\- ]+", value) or "  " in value:
-        raise ValueError(f"schedule invalide : {value!r} (espaces simples uniquement)")
-    fields = value.split(" ")
-    if len(fields) != 5:
-        raise ValueError(f"schedule invalide : {value!r} (attendu : cron à 5 champs)")
-    for field_value, (low, high) in zip(fields, CRON_BOUNDS):
-        for token in field_value.split(","):
-            _check_cron_field(token, low, high, value)
-    return value
-
-
-def _check_int(manifest: dict, key: str, default: int) -> int:
-    value = manifest.get(key, default)
-    low, high = LIMITS[key]
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise ValueError(f"{key} doit être un entier entre {low} et {high}")
-    if value < low or value > high:
-        raise ValueError(f"{key} doit être un entier entre {low} et {high} (reçu {value})")
-    return value
-
-
-def _check_env(value: object) -> dict:
-    if not isinstance(value, dict) or not all(
-        isinstance(k, str) and isinstance(v, str) for k, v in value.items()
-    ):
-        raise ValueError("env doit être un dictionnaire chaîne → chaîne")
-    return value
-
-
-def render(manifest: dict | None, dag_id: str, image: str, commit: str, env: str) -> str:
-    if not isinstance(manifest, dict):
-        raise ValueError("kraken.yml est vide ou n'est pas un dictionnaire")
-    if "schedule" not in manifest:
-        raise ValueError("kraken.yml : 'schedule' est obligatoire")
+def render(manifest: object, dag_id: str, image: str, commit: str, env: str) -> str:
+    manifest = validate(manifest)
     if not DAG_ID.fullmatch(dag_id):
         raise ValueError(f"dag_id invalide : {dag_id!r}")
     if env not in ENVIRONMENTS:
         raise ValueError(f"env invalide : {env!r} (attendu : {', '.join(ENVIRONMENTS)})")
     if not IMAGE.fullmatch(image):
-        raise ValueError(f"image invalide : {image!r} (attendu : nom@sha256:<64 hex>)")
+        raise ValueError(f"image invalide : {image!r} (un digest SHA-256 est obligatoire)")
     if not COMMIT.fullmatch(commit):
         raise ValueError(f"commit invalide : {commit!r}")
     return TEMPLATE.format(
         dag_id=repr(f"{dag_id}-{env}"),
-        schedule=repr(_check_schedule(manifest["schedule"])),
-        retries=_check_int(manifest, "retries", 0),
-        retry_delay=_check_int(manifest, "retry_delay_minutes", 5),
-        timeout=_check_int(manifest, "timeout_minutes", 60),
-        env=repr(_check_env(manifest.get("env", {}))),
+        schedule=repr(manifest["schedule"]),
+        retries=manifest["retries"],
+        retry_delay=manifest["retry_delay_minutes"],
+        timeout=manifest["timeout_minutes"],
+        env=repr(manifest["env"]),
         image=repr(image),
         commit_tag=repr(f"commit:{commit}"),
     )
@@ -127,7 +73,7 @@ def main() -> None:
     parser.add_argument("--out-dir", required=True)
     args = parser.parse_args()
     try:
-        manifest = yaml.safe_load(Path(args.manifest).read_text(encoding="utf-8"))
+        manifest = read_manifest(Path(args.manifest))
         code = render(manifest, args.dag_id, args.image, args.commit, args.env)
     except (OSError, yaml.YAMLError, ValueError) as err:
         print(f"ERREUR : {err}", file=sys.stderr)
