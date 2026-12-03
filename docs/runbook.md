@@ -57,4 +57,4 @@ Faites pointer les PR temporaires des six dépôts d’exemple vers la branche c
 | Python avec manifeste invalide | Échec de la validation, avant le build |
 | Dépôt à deux types | Échec de la détection avec les deux types affichés |
 
-Pour chaque run, téléchargez `test-report` depuis **Artifacts**. Relevez les liens des runs de vos dépôts pour la soutenance. [Historique Actions de kraken-bootstrap](https://github.com/jgbry/kraken-bootstrap/actions/workflows/ci.yml), [Tests de la plateforme Kraken](https://github.com/jgbry/kraken/actions/workflows/checks.yml).
+Pour chaque run, téléchargez `test-report` depuis **Artifacts**. Relevez les liens des runs de vos dépôts pour la soutenance. [Historique Actions de kraken-bootstrap](https://github.com/ProjetKraken-JG-NM/kraken-bootstrap/actions/workflows/ci.yml), [Tests de la plateforme Kraken](https://github.com/ProjetKraken-JG-NM/kraken/actions/workflows/checks.yml).
