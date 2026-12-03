@@ -42,7 +42,9 @@ docker compose exec airflow airflow dags list-import-errors
 
 ## Rollback
 
-Revertissez le commit de déploiement dans `deployments` via une PR relue. Après synchronisation, contrôlez le SHA, le digest et l’exécution du DAG restauré. Si la correction implique le code ou la planification, corrigez aussi le dépôt de job pour que son prochain déploiement conserve le résultat voulu.
+Pour l’oral, choisissez un seul dépôt de job. Fusionnez une PR qui change uniquement `schedule` de `0 6 * * *` à `30 6 * * *`. Attendez le commit du DAG dans `deployments/main` et vérifiez le nouveau cron dans Airflow. Depuis la PR fusionnée du job, utilisez **Revert** et faites approuver la PR par un autre membre. Gardez cette PR ouverte jusqu’à la démonstration.
+
+Pendant l’oral, fusionnez le revert. Suivez le run GitHub Actions du job, le commit du DAG et git-sync. Vérifiez le retour à `0 6 * * *` dans Airflow, puis lancez le DAG à la main lorsque le tag `commit:<sha>` correspond au commit attendu.
 
 ## Rejouer avant une fusion
 

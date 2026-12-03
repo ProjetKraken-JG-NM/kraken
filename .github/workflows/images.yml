@@ -2,10 +2,10 @@ name: Images de base
 
 on:
   pull_request:
-    paths: ["images/**", ".github/workflows/images.yml"]
   push:
     branches: [main]
     paths: ["images/**", ".github/workflows/images.yml"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,13 +40,13 @@ jobs:
             --tag "$image:latest" --tag "$image:$GITHUB_SHA" - < "images/$JOB_TYPE/Dockerfile.base"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
       - uses: docker/login-action@v3
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publier sur GHCR
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           docker push "$IMAGE:$GITHUB_SHA"
           docker push "$IMAGE:latest"

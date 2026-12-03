@@ -247,11 +247,12 @@ jobs:
       - name: Publier le DAG dans deployments/main
         env:
           DAG_ID: ${{ github.event.repository.name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git -C deployments config user.name "kraken-bot"
           git -C deployments config user.email "kraken-bot@users.noreply.github.com"
           for attempt in 1 2 3; do
-            last=$(git -C job ls-remote origin refs/heads/main | cut -f1)
+            last=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
             if [[ "$last" != "$GITHUB_SHA" ]]; then
               echo "::error::Le job à déployer n'est plus le dernier commit de main."
               exit 1
